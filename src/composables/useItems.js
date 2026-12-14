@@ -10,11 +10,11 @@ export function useItems() {
   const formError = ref('')
   const filteredItems = computed(() => selected.value === 'all' ? items.value : items.value.filter(item => item.status === selected.value))
   const count = computed(() => filteredItems.value.length)
-  async function loadData() {
+  async function loadData(source = 'items13') {
     loading.value = true
     error.value = ''
     try {
-      const [itemsResponse, filtersResponse] = await Promise.all([fetch('/data/items13.json'), fetch('/data/filters.json')])
+      const [itemsResponse, filtersResponse] = await Promise.all([fetch(`/data/${source}.json`), fetch('/data/filters.json')])
       if (!itemsResponse.ok || !filtersResponse.ok) throw new Error('Не удалось загрузить данные')
       items.value = (await itemsResponse.json()).map(item => ({ ...item, title: item.title || 'Без названия', status: item.status || (item.active ? 'done' : 'new'), priority: item.priority ?? 1 }))
       filters.value = await filtersResponse.json()
