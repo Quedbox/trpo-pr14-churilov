@@ -1,3 +1,4 @@
+import { normalizeItem, filterItems, removeItem as removeFromList } from '../items.js'
 import { ref, computed } from 'vue'
 
 export function useItems() {
@@ -8,7 +9,7 @@ export function useItems() {
   const error = ref('')
   const title = ref('')
   const formError = ref('')
-  const filteredItems = computed(() => selected.value === 'all' ? items.value : items.value.filter(item => item.status === selected.value))
+  const filteredItems = computed(() => filterItems(items.value, selected.value))
   const count = computed(() => filteredItems.value.length)
   async function loadData(source = 'items13') {
     loading.value = true
@@ -16,7 +17,7 @@ export function useItems() {
     try {
       const [itemsResponse, filtersResponse] = await Promise.all([fetch(`/data/${source}.json`), fetch('/data/filters.json')])
       if (!itemsResponse.ok || !filtersResponse.ok) throw new Error('Не удалось загрузить данные')
-      items.value = (await itemsResponse.json()).map(item => ({ ...item, title: item.title || 'Без названия', status: item.status || (item.active ? 'done' : 'new'), priority: item.priority ?? 1 }))
+      items.value = (await itemsResponse.json()).map(normalizeItem)
       filters.value = await filtersResponse.json()
     } catch (e) { error.value = e.message }
     finally { loading.value = false }
@@ -28,6 +29,6 @@ export function useItems() {
     items.value.push({ id, title: text, status: 'new', priority: 1 })
     title.value = ''; formError.value = ''
   }
-  function removeItem(id) { items.value = items.value.filter(item => item.id !== id) }
+  function removeItem(id) { items.value = removeFromList(items.value, id) }
   return { items, filters, selected, loading, error, title, formError, filteredItems, count, loadData, addItem, removeItem }
 }
